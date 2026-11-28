@@ -3,6 +3,14 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { UsersModule } from './users/users.module.js';
+import { HallsModule } from './halls/halls.module.js';
+import { MoviesModule } from './movies/movies.module.js';
+import { ScreeningsModule } from './screenings/screenings.module.js';
+import { SeatsModule } from './seats/seats.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
+import { BookingSeatsModule } from './booking_seats/booking_seats.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
 
 @Module({
   imports: [
@@ -23,6 +31,14 @@ import { AppService } from './app.service.js';
         logging: configService.get<string>('DB_LOGGING', 'false') === 'true',
       }),
     }),
+    UsersModule,
+    HallsModule,
+    MoviesModule,
+    ScreeningsModule,
+    SeatsModule,
+    BookingsModule,
+    BookingSeatsModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
