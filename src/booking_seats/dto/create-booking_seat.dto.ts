@@ -1,1 +1,3 @@
-export class CreateBookingSeatDto {}
+export class CreateBookingSeatDto {
+    
+}
