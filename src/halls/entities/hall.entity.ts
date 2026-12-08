@@ -1,4 +1,10 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  type Relation,
+} from 'typeorm';
 import { SeatEntity } from '../../seats/entities/seat.entity.js';
 import { ScreeningEntity } from '../../screenings/entities/screening.entity.js';
 
@@ -13,9 +19,9 @@ export class HallEntity {
   @Column()
   capacity: number;
 
-  @OneToMany(()=> SeatEntity, (seatEntity) => seatEntity.hall)  
-  seats: SeatEntity[]
+  @OneToMany(() => SeatEntity, (seatEntity) => seatEntity.hall)
+  seats: Relation<SeatEntity[]>;
 
-  @OneToMany(()=> ScreeningEntity, (screeningEntity)=> screeningEntity.hall)
-  screening: ScreeningEntity[]
+  @OneToMany(() => ScreeningEntity, (screeningEntity) => screeningEntity.hall)
+  screening: ScreeningEntity[];
 }

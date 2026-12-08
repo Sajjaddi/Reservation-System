@@ -6,6 +6,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
   Unique,
+  type Relation,
 } from 'typeorm';
 import { BookingEntity } from '../../bookings/entities/booking.entity.js';
 import { SeatEntity } from '../../seats/entities/seat.entity.js';
@@ -25,13 +26,13 @@ export class BookingSeatEntity {
 
   @ManyToOne(() => BookingEntity, (booking) => booking.booking_seats)
   @JoinColumn({ name: 'booking_id' })
-  booking: BookingEntity;
+  booking: Relation<BookingEntity>;
 
   @ManyToOne(() => SeatEntity, (seat) => seat.booking_seats)
   @JoinColumn({ name: 'seat_id' })
-  seat: SeatEntity;
+  seat: Relation<SeatEntity>;
 
   @ManyToOne(() => ScreeningEntity)
   @JoinColumn({ name: 'screening_id' })
-  screening: ScreeningEntity;
+  screening: Relation<ScreeningEntity>;
 }

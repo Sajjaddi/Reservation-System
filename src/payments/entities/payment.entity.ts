@@ -5,6 +5,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
 import { BookingEntity } from '../../bookings/entities/booking.entity.js';
 
@@ -40,5 +41,5 @@ export class PaymentEntity {
 
   @ManyToOne(() => BookingEntity, (booking) => booking.payments)
   @JoinColumn({ name: 'booking_id' })
-  booking: BookingEntity;
+  booking: Relation<BookingEntity>;
 }
