@@ -8,7 +8,7 @@ import {
   Unique,
 } from 'typeorm';
 import { HallEntity } from '../../halls/entities/hall.entity.js';
-import { BookingSeatEntity } from '../../booking_seats/entities/booking_seat.entity.js';
+import { BookingSeatEntity } from '../../booking_seats/entities/booking-seat.entity.js';
 
 @Entity('seats')
 @Unique(['hall', 'row_label', 'seat_number'])

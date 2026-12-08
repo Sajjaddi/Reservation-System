@@ -9,8 +9,9 @@ import { MoviesModule } from './movies/movies.module.js';
 import { ScreeningsModule } from './screenings/screenings.module.js';
 import { SeatsModule } from './seats/seats.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
-import { BookingSeatsModule } from './booking_seats/booking_seats.module.js';
+import { BookingSeatsModule } from './booking_seats/booking-seats.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { PaymentsModule } from './payments/payments.module.js';
     BookingsModule,
     BookingSeatsModule,
     PaymentsModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -9,7 +9,7 @@ import {
 } from 'typeorm';
 import { UserEntity } from '../../users/entities/user.entity.js';
 import { ScreeningEntity } from '../../screenings/entities/screening.entity.js';
-import { BookingSeatEntity } from '../../booking_seats/entities/booking_seat.entity.js';
+import { BookingSeatEntity } from '../../booking_seats/entities/booking-seat.entity.js';
 import { PaymentEntity } from '../../payments/entities/payment.entity.js';
 
 export enum BookingStatus {

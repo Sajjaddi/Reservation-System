@@ -9,6 +9,15 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { UsersModule } from './users/users.module.js';
+import { HallsModule } from './halls/halls.module.js';
+import { MoviesModule } from './movies/movies.module.js';
+import { ScreeningsModule } from './screenings/screenings.module.js';
+import { SeatsModule } from './seats/seats.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
+import { BookingSeatsModule } from './booking_seats/booking-seats.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
+import { AuthModule } from './auth/auth.module.js';
 let AppModule = class AppModule {
 };
 AppModule = __decorate([
@@ -31,6 +40,15 @@ AppModule = __decorate([
                     logging: configService.get('DB_LOGGING', 'false') === 'true',
                 }),
             }),
+            UsersModule,
+            HallsModule,
+            MoviesModule,
+            ScreeningsModule,
+            SeatsModule,
+            BookingsModule,
+            BookingSeatsModule,
+            PaymentsModule,
+            AuthModule,
         ],
         controllers: [AppController],
         providers: [AppService],
