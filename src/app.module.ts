@@ -12,6 +12,7 @@ import { BookingsModule } from './bookings/bookings.module.js';
 import { BookingSeatsModule } from './booking_seats/booking-seats.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { SecurityModule } from './security/security.module.js';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { AuthModule } from './auth/auth.module.js';
     BookingSeatsModule,
     PaymentsModule,
     AuthModule,
+    SecurityModule,
   ],
   controllers: [AppController],
   providers: [AppService],

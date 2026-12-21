@@ -24,7 +24,9 @@ export class BookingSeatEntity {
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
-  @ManyToOne(() => BookingEntity, (booking) => booking.booking_seats)
+  @ManyToOne(() => BookingEntity, (booking) => booking.booking_seats, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'booking_id' })
   booking: Relation<BookingEntity>;
 

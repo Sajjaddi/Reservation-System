@@ -6,6 +6,7 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
 import { UserEntity } from '../../users/entities/user.entity.js';
 import { ScreeningEntity } from '../../screenings/entities/screening.entity.js';
@@ -42,7 +43,7 @@ export class BookingEntity {
 
   @ManyToOne(() => UserEntity)
   @JoinColumn({ name: 'user_id' })
-  user: UserEntity;
+  user: Relation<UserEntity>;
 
   @ManyToOne(() => ScreeningEntity, (screening) => screening.booking)
   @JoinColumn({ name: 'screening_id' })

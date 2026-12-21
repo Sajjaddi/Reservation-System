@@ -1,30 +1,21 @@
-import {
-  IsDateString,
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  Min,
-} from 'class-validator';
-import { BookingStatus } from '../entities/booking.entity.js';
+import { ApiProperty } from '@nestjs/swagger';
+import { ArrayMinSize, ArrayUnique, IsArray, IsInt, Min } from 'class-validator';
 
 export class CreateBookingDto {
-  @IsOptional()
-  @IsEnum(BookingStatus)
-  status?: BookingStatus;
-
-  @IsNumber()
-  @Min(0)
-  total_amount: number;
-
-  @IsDateString()
-  expires_at: string;
-
-  @IsInt()
-  @Min(1)
-  user_id: number;
-
+  @ApiProperty({ example: 1, description: 'Screening ID to reserve seats for' })
   @IsInt()
   @Min(1)
   screening_id: number;
+
+  @ApiProperty({
+    example: [1, 2],
+    type: [Number],
+    description: 'Unique list of seat IDs belonging to the screening hall',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  seat_ids: number[];
 }

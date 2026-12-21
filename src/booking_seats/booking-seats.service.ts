@@ -1,26 +1,31 @@
-import { Injectable } from '@nestjs/common';
-import { CreateBookingSeatDto } from './dto/create-booking-seat.dto.js';
-import { UpdateBookingSeatDto } from './dto/update-booking-seat.dto.js';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { BookingSeatEntity } from './entities/booking-seat.entity.js';
 
 @Injectable()
 export class BookingSeatsService {
-  create(createBookingSeatDto: CreateBookingSeatDto) {
-    return 'This action adds a new bookingSeat';
+  constructor(
+    @InjectRepository(BookingSeatEntity)
+    private readonly bookingSeatRepository: Repository<BookingSeatEntity>,
+  ) {}
+
+  findAll(screeningId?: number) {
+    return this.bookingSeatRepository.find({
+      where: screeningId ? { screening: { id: screeningId } } : undefined,
+      relations: { booking: true, seat: true, screening: true },
+      order: { created_at: 'DESC' },
+    });
   }
 
-  findAll() {
-    return `This action returns all bookingSeats`;
-  }
-
-  findOne(id: number) {
-    return `This action returns a #${id} bookingSeat`;
-  }
-
-  update(id: number, updateBookingSeatDto: UpdateBookingSeatDto) {
-    return `This action updates a #${id} bookingSeat`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} bookingSeat`;
+  async findOne(id: number) {
+    const record = await this.bookingSeatRepository.findOne({
+      where: { id },
+      relations: { booking: true, seat: true, screening: true },
+    });
+    if (!record) {
+      throw new NotFoundException(`BookingSeat #${id} not found`);
+    }
+    return record;
   }
 }

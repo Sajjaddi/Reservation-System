@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -8,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
 import { UserEntity } from '../users/entities/user.entity.js';
+import { UsersService } from '../users/users.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 
@@ -16,25 +16,12 @@ export class AuthService {
   constructor(
     @InjectRepository(UserEntity)
     private readonly usersRepository: Repository<UserEntity>,
+    private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
   ) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.usersRepository.findOne({
-      where: { phone_number: dto.phone_number },
-    });
-    if (existing) {
-      throw new ConflictException('Phone number already registered');
-    }
-
-    const hashedPassword = await bcrypt.hash(dto.password, 10);
-    const user = this.usersRepository.create({
-      username: dto.username,
-      phone_number: dto.phone_number,
-      password: hashedPassword,
-    });
-    const savedUser = await this.usersRepository.save(user);
-
+    const savedUser = await this.usersService.create(dto);
     return this.buildAuthResponse(savedUser);
   }
 
@@ -70,7 +57,11 @@ export class AuthService {
   }
 
   private async buildAuthResponse(user: UserEntity) {
-    const payload = { sub: user.id, phone_number: user.phone_number };
+    const payload = {
+      sub: user.id,
+      phone_number: user.phone_number,
+      role: user.role,
+    };
     const access_token = await this.jwtService.signAsync(payload);
 
     return {
@@ -79,6 +70,7 @@ export class AuthService {
         id: user.id,
         username: user.username,
         phone_number: user.phone_number,
+        role: user.role,
       },
     };
   }

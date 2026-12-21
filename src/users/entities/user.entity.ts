@@ -8,6 +8,11 @@ import {
 } from 'typeorm';
 import { BookingEntity } from '../../bookings/entities/booking.entity.js';
 
+export enum UserRole {
+  USER = 'user',
+  ADMIN = 'admin',
+}
+
 @Entity('users')
 export class UserEntity {
   @PrimaryGeneratedColumn()
@@ -23,6 +28,13 @@ export class UserEntity {
 
   @Column({ unique: true })
   phone_number: string;
+
+  @Column({
+    type: 'enum',
+    enum: UserRole,
+    default: UserRole.USER,
+  })
+  role: UserRole;
 
   @CreateDateColumn({ type: 'timestamptz', })
   created_at: Date;
