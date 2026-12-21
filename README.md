@@ -2,10 +2,17 @@
 
 A NestJS + TypeORM + PostgreSQL + Redis backend simulating cinema seat reservations, a 2-step payment gateway (similar to ZarinPal), Cache-Aside caching, and distributed rate limiting.
 
+## Live Demo
+
+- **Live Swagger UI:** [https://reservation-system-lm8p.onrender.com/api](https://reservation-system-lm8p.onrender.com/api)
+- **OpenAPI JSON:** [https://reservation-system-lm8p.onrender.com/api-json](https://reservation-system-lm8p.onrender.com/api-json)
+
+> *Note: Hosted on Render's free tier — the first request after inactivity may take ~30–50 seconds to wake up.*
+
 ## Documentation
 
-- **Interactive Swagger UI:** `http://localhost:3000/api` (when running)
-- **OpenAPI JSON:** `http://localhost:3000/api-json`
+- **Local Swagger UI:** `http://localhost:3000/api` (when running locally)
+- **Local OpenAPI JSON:** `http://localhost:3000/api-json`
 - **Architecture & Backend Fundamentals Guide:** [docs/ARCHITECTURE_AND_GUIDE.md](./docs/ARCHITECTURE_AND_GUIDE.md)
 
 ## Quick Start
