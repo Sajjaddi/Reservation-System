@@ -9,6 +9,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { BookingEntity, BookingStatus } from '../bookings/entities/booking.entity.js';
 import { BookingSeatEntity } from '../booking_seats/entities/booking-seat.entity.js';
+import { RedisService } from '../redis/redis.service.js';
+import { screeningSeatsKey } from '../screenings/screenings.service.js';
 import { UserRole } from '../users/entities/user.entity.js';
 import { InitiatePaymentDto } from './dto/initiate-payment.dto.js';
 import { VerifyPaymentDto } from './dto/verify-payment.dto.js';
@@ -20,6 +22,7 @@ export class PaymentsService {
     @InjectRepository(PaymentEntity)
     private readonly paymentRepository: Repository<PaymentEntity>,
     private readonly dataSource: DataSource,
+    private readonly redisService: RedisService,
   ) {}
 
   /**
@@ -36,6 +39,7 @@ export class PaymentsService {
         .createQueryBuilder(BookingEntity, 'booking')
         .setLock('pessimistic_write', undefined, ['booking'])
         .leftJoinAndSelect('booking.user', 'user')
+        .leftJoinAndSelect('booking.screening', 'screening')
         .where('booking.id = :id', { id: dto.booking_id })
         .getOne();
 
@@ -58,7 +62,11 @@ export class PaymentsService {
         await manager.delete(BookingSeatEntity, { booking: { id: booking.id } });
         booking.status = BookingStatus.EXPIRED;
         await manager.save(BookingEntity, booking);
-        return { expired: true as const, bookingId: booking.id };
+        return {
+          expired: true as const,
+          bookingId: booking.id,
+          screeningId: booking.screening?.id,
+        };
       }
 
       const authority = `SIM-${randomUUID()}`;
@@ -84,6 +92,9 @@ export class PaymentsService {
     });
 
     if (result.expired) {
+      if (result.screeningId) {
+        await this.redisService.del(screeningSeatsKey(result.screeningId));
+      }
       throw new BadRequestException(
         `Booking #${result.bookingId} has expired and its seats have been released`,
       );
@@ -140,7 +151,8 @@ export class PaymentsService {
 
       const booking = await manager
         .createQueryBuilder(BookingEntity, 'booking')
-        .setLock('pessimistic_write')
+        .setLock('pessimistic_write', undefined, ['booking'])
+        .leftJoinAndSelect('booking.screening', 'screening')
         .where('booking.id = :id', { id: payment.booking.id })
         .getOne();
 
@@ -161,6 +173,7 @@ export class PaymentsService {
           outcome: 'EXPIRED_OR_INVALID' as const,
           bookingId: booking.id,
           bookingStatus: booking.status,
+          screeningId: booking.screening?.id,
         };
       }
 
@@ -175,6 +188,7 @@ export class PaymentsService {
           outcome: 'SUCCESS' as const,
           payment_id: payment.id,
           booking_id: booking.id,
+          screeningId: booking.screening?.id,
           amount: payment.amount,
           authority: payment.authority,
           ref_id: payment.ref_id,
@@ -201,6 +215,9 @@ export class PaymentsService {
     });
 
     if (result.outcome === 'EXPIRED_OR_INVALID') {
+      if (result.screeningId) {
+        await this.redisService.del(screeningSeatsKey(result.screeningId));
+      }
       throw new BadRequestException(
         `Booking #${result.bookingId} is no longer payable (status: ${result.bookingStatus}); payment marked FAILED`,
       );
@@ -220,6 +237,9 @@ export class PaymentsService {
     }
 
     if (result.outcome === 'SUCCESS') {
+      if (result.screeningId) {
+        await this.redisService.del(screeningSeatsKey(result.screeningId));
+      }
       return {
         already_verified: false,
         payment_id: result.payment_id,

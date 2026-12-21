@@ -17,6 +17,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -39,8 +40,9 @@ export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
   @Post()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({
-    summary: 'Hold/reserve seats for a screening (creates PENDING booking)',
+    summary: 'Hold/reserve seats for a screening (creates PENDING booking, 10 req/min)',
     description:
       'Runs inside an ACID transaction. Calculates total_amount server-side and holds seats for BOOKING_HOLD_MINUTES. Returns 409 if any seat is already held or booked.',
   })

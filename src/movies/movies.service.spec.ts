@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RedisService } from '../redis/redis.service.js';
 import { MovieEntity } from './entities/movie.entity.js';
 import { MoviesService } from './movies.service.js';
 
@@ -12,6 +13,7 @@ describe('MoviesService', () => {
       providers: [
         MoviesService,
         { provide: getRepositoryToken(MovieEntity), useValue: { find: vi.fn(), findOneBy: vi.fn(), create: vi.fn(), save: vi.fn(), remove: vi.fn() } },
+        { provide: RedisService, useValue: { getJson: vi.fn().mockResolvedValue(null), setJson: vi.fn(), del: vi.fn() } },
       ],
     }).compile();
 

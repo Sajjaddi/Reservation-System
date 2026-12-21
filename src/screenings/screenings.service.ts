@@ -13,10 +13,16 @@ import {
 import { BookingSeatEntity } from '../booking_seats/entities/booking-seat.entity.js';
 import { HallEntity } from '../halls/entities/hall.entity.js';
 import { MovieEntity } from '../movies/entities/movie.entity.js';
+import { RedisService } from '../redis/redis.service.js';
 import { SeatEntity } from '../seats/entities/seat.entity.js';
 import { CreateScreeningDto } from './dto/create-screening.dto.js';
 import { UpdateScreeningDto } from './dto/update-screening.dto.js';
 import { ScreeningEntity } from './entities/screening.entity.js';
+
+export const SCREENINGS_ALL_KEY = 'screenings:all';
+export const SCREENINGS_TTL_SECONDS = 120;
+export const SCREENING_SEATS_TTL_SECONDS = 15;
+export const screeningSeatsKey = (id: number) => `screenings:${id}:seats`;
 
 @Injectable()
 export class ScreeningsService {
@@ -32,6 +38,7 @@ export class ScreeningsService {
     @InjectRepository(SeatEntity)
     private readonly seatRepository: Repository<SeatEntity>,
     private readonly dataSource: DataSource,
+    private readonly redisService: RedisService,
   ) {}
 
   async create(
@@ -83,14 +90,28 @@ export class ScreeningsService {
       ticket_price: createScreeningDto.ticket_price,
     });
 
-    return this.screeningRepository.save(screening);
+    const saved = await this.screeningRepository.save(screening);
+    await this.redisService.del(SCREENINGS_ALL_KEY);
+    return saved;
   }
 
-  findAll(): Promise<ScreeningEntity[]> {
-    return this.screeningRepository.find({
+  async findAll(): Promise<ScreeningEntity[]> {
+    const cached =
+      await this.redisService.getJson<ScreeningEntity[]>(SCREENINGS_ALL_KEY);
+    if (cached) {
+      return cached;
+    }
+
+    const screenings = await this.screeningRepository.find({
       relations: { movie: true, hall: true },
       order: { starts_at: 'ASC' },
     });
+    await this.redisService.setJson(
+      SCREENINGS_ALL_KEY,
+      screenings,
+      SCREENINGS_TTL_SECONDS,
+    );
+    return screenings;
   }
 
   async findOne(id: number): Promise<ScreeningEntity> {
@@ -143,12 +164,15 @@ export class ScreeningsService {
       }
       screening.hall = hall;
     }
-    return this.screeningRepository.save(screening);
+    const saved = await this.screeningRepository.save(screening);
+    await this.redisService.del(SCREENINGS_ALL_KEY, screeningSeatsKey(id));
+    return saved;
   }
 
   async remove(id: number) {
     const screening = await this.findOne(id);
     await this.screeningRepository.remove(screening);
+    await this.redisService.del(SCREENINGS_ALL_KEY, screeningSeatsKey(id));
     return { deleted: true, id };
   }
 
@@ -159,6 +183,12 @@ export class ScreeningsService {
    * - BOOKED: a CONFIRMED booking owns this seat
    */
   async getSeatAvailability(screeningId: number) {
+    const cacheKey = screeningSeatsKey(screeningId);
+    const cached = await this.redisService.getJson(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const screening = await this.findOne(screeningId);
 
     const activeBookingSeats = await this.dataSource.transaction(
@@ -228,7 +258,7 @@ export class ScreeningsService {
       };
     });
 
-    return {
+    const payload = {
       screening_id: screening.id,
       movie_title: screening.movie.title,
       hall_name: screening.hall.name,
@@ -238,6 +268,14 @@ export class ScreeningsService {
       available_count: seats.filter((s) => s.status === 'AVAILABLE').length,
       seats,
     };
+
+    await this.redisService.setJson(
+      cacheKey,
+      payload,
+      SCREENING_SEATS_TTL_SECONDS,
+    );
+
+    return payload;
   }
 
   async getStatsById(screeningId: number) {

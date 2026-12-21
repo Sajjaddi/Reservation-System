@@ -8,6 +8,7 @@ import { DataSource } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingEntity, BookingStatus } from '../bookings/entities/booking.entity.js';
 import { BookingSeatEntity } from '../booking_seats/entities/booking-seat.entity.js';
+import { RedisService } from '../redis/redis.service.js';
 import { UserRole } from '../users/entities/user.entity.js';
 import { PaymentEntity, PaymentStatus } from './entities/payment.entity.js';
 import { PaymentsService } from './payments.service.js';
@@ -49,6 +50,14 @@ describe('PaymentsService', () => {
             transaction: vi.fn((cb: (m: typeof mockManager) => unknown) =>
               cb(mockManager),
             ),
+          },
+        },
+        {
+          provide: RedisService,
+          useValue: {
+            getJson: vi.fn().mockResolvedValue(null),
+            setJson: vi.fn(),
+            del: vi.fn(),
           },
         },
       ],

@@ -9,6 +9,7 @@ import {
 } from '../bookings/entities/booking.entity.js';
 import { HallEntity } from '../halls/entities/hall.entity.js';
 import { MovieEntity } from '../movies/entities/movie.entity.js';
+import { RedisService } from '../redis/redis.service.js';
 import { SeatEntity } from '../seats/entities/seat.entity.js';
 import { ScreeningEntity } from './entities/screening.entity.js';
 import { ScreeningsService } from './screenings.service.js';
@@ -66,6 +67,14 @@ describe('ScreeningsService', () => {
             transaction: vi.fn((cb: (m: typeof mockManager) => unknown) =>
               cb(mockManager),
             ),
+          },
+        },
+        {
+          provide: RedisService,
+          useValue: {
+            getJson: vi.fn().mockResolvedValue(null),
+            setJson: vi.fn(),
+            del: vi.fn(),
           },
         },
       ],

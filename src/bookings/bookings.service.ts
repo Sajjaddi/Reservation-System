@@ -9,6 +9,8 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, LessThan, Repository } from 'typeorm';
 import { BookingSeatEntity } from '../booking_seats/entities/booking-seat.entity.js';
+import { RedisService } from '../redis/redis.service.js';
+import { screeningSeatsKey } from '../screenings/screenings.service.js';
 import { ScreeningEntity } from '../screenings/entities/screening.entity.js';
 import { SeatEntity } from '../seats/entities/seat.entity.js';
 import { UserEntity, UserRole } from '../users/entities/user.entity.js';
@@ -22,6 +24,7 @@ export class BookingsService {
     private readonly bookingRepository: Repository<BookingEntity>,
     private readonly configService: ConfigService,
     private readonly dataSource: DataSource,
+    private readonly redisService: RedisService,
   ) {}
 
   /**
@@ -40,7 +43,7 @@ export class BookingsService {
     );
 
     try {
-      return await this.dataSource.transaction(async (manager) => {
+      const bookingResult = await this.dataSource.transaction(async (manager) => {
         const user = await manager.findOneBy(UserEntity, { id: userId });
         if (!user) {
           throw new NotFoundException(`User #${userId} not found`);
@@ -138,6 +141,9 @@ export class BookingsService {
           })),
         };
       });
+
+      await this.redisService.del(screeningSeatsKey(dto.screening_id));
+      return bookingResult;
     } catch (error: unknown) {
       if ((error as { code?: string })?.code === '23505') {
         throw new ConflictException(
@@ -196,11 +202,12 @@ export class BookingsService {
    * so those seats immediately become available for other users.
    */
   async cancel(id: number, userId: number, role: UserRole) {
-    return this.dataSource.transaction(async (manager) => {
+    const cancelResult = await this.dataSource.transaction(async (manager) => {
       const booking = await manager
         .createQueryBuilder(BookingEntity, 'booking')
         .setLock('pessimistic_write', undefined, ['booking'])
         .leftJoinAndSelect('booking.user', 'user')
+        .leftJoinAndSelect('booking.screening', 'screening')
         .where('booking.id = :id', { id })
         .getOne();
 
@@ -225,9 +232,20 @@ export class BookingsService {
       return {
         id: booking.id,
         status: booking.status,
+        screeningId: booking.screening?.id,
         message: 'Booking cancelled and held seats released',
       };
     });
+
+    if (cancelResult.screeningId) {
+      await this.redisService.del(screeningSeatsKey(cancelResult.screeningId));
+    }
+
+    return {
+      id: cancelResult.id,
+      status: cancelResult.status,
+      message: cancelResult.message,
+    };
   }
 
   /**

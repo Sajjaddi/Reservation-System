@@ -10,6 +10,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingSeatEntity } from '../booking_seats/entities/booking-seat.entity.js';
+import { RedisService } from '../redis/redis.service.js';
 import { ScreeningEntity } from '../screenings/entities/screening.entity.js';
 import { SeatEntity } from '../seats/entities/seat.entity.js';
 import { UserEntity, UserRole } from '../users/entities/user.entity.js';
@@ -71,6 +72,14 @@ describe('BookingsService', () => {
             transaction: vi.fn((cb: (m: typeof mockManager) => unknown) =>
               cb(mockManager),
             ),
+          },
+        },
+        {
+          provide: RedisService,
+          useValue: {
+            getJson: vi.fn().mockResolvedValue(null),
+            setJson: vi.fn(),
+            del: vi.fn(),
           },
         },
       ],
