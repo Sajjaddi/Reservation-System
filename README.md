@@ -1,6 +1,6 @@
 # Cinema Reservation & Simulated Payment System
 
-A NestJS + TypeORM + PostgreSQL backend simulating cinema seat reservations and a 2-step payment gateway (similar to ZarinPal), built to practice core backend engineering fundamentals.
+A NestJS + TypeORM + PostgreSQL + Redis backend simulating cinema seat reservations, a 2-step payment gateway (similar to ZarinPal), Cache-Aside caching, and distributed rate limiting.
 
 ## Documentation
 
@@ -16,12 +16,16 @@ A NestJS + TypeORM + PostgreSQL backend simulating cinema seat reservations and 
    ```
 
 2. **Configure environment variables:**
-   Copy `.env.example` to `.env` and adjust PostgreSQL and JWT settings:
+   Copy `.env.example` to `.env` and adjust PostgreSQL, Redis, and JWT settings:
    ```bash
    cp .env.example .env
    ```
 
-3. **Start PostgreSQL** and ensure the database (`reservation_system` by default) exists.
+3. **Start PostgreSQL and Redis** (example Redis via Docker):
+   ```bash
+   docker run -d --name redis-reservation -p 6379:6379 redis:7-alpine
+   ```
+   *(If Redis is not running, the app gracefully falls back to PostgreSQL.)*
 
 4. **Run the application:**
    ```bash
@@ -41,11 +45,13 @@ npm run start:dev  # Start in watch mode
 npm run start:prod # Run compiled dist/main.js
 ```
 
-## Key Backend Concepts Covered
+## Key Features & Backend Concepts
 
-- **ACID Transactions** (`dataSource.transaction`)
+- **ACID Transactions** (`dataSource.transaction`) for atomic seat holds & releases
 - **Double-Booking Prevention** (`UNIQUE(screening_id, seat_id)` + PG `23505` -> `409 Conflict`)
-- **Pessimistic Write Locking** (`setLock('pessimistic_write')`)
-- **Idempotent Payment Verification** (`POST /payments/verify`)
+- **Pessimistic Write Locking** (`SELECT ... FOR UPDATE`) during booking cancellation & payment verification
+- **Idempotent 2-Step Payment Flow** (`POST /payments/initiate` & `POST /payments/verify`)
 - **Server-Side Pricing & Seat Hold Expiration** (`BOOKING_HOLD_MINUTES`)
+- **Redis Cache-Aside Caching** with TTL & write invalidation (movies, halls, screenings, and live seat maps)
+- **Distributed Rate Limiting** (`@nestjs/throttler` with custom Redis storage and stricter auth/booking/payment limits)
 - **JWT Authentication & Role-Based Access Control** (`USER` / `ADMIN`)
